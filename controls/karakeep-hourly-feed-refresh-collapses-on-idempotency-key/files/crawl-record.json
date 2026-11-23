@@ -1,0 +1,28 @@
+[
+  {
+    "id": "AI-H16",
+    "name": "deduplication key too broad, two different legitimate actions collapse into one and the second is dropped",
+    "family": "H",
+    "repo": "karakeep-app/karakeep",
+    "repo_kind": "web app or service with a database",
+    "database": "sqlite (drizzle), meilisearch",
+    "stars": 20644,
+    "language": "TypeScript",
+    "license": "AGPL-3.0",
+    "pr_url": "https://github.com/karakeep-app/karakeep/pull/2013",
+    "pr_title": "Ensure feed refresh jobs run once per hour",
+    "merged": true,
+    "agent": "OpenAI_Codex",
+    "files": [
+      "apps/workers/workers/feedWorker.ts"
+    ],
+    "what_was_seen": "The removed line enqueues the hourly feed refresh with idempotencyKey set to just feed.id. Every hourly run of the cron produced the same key for a feed, so the queue treated later refreshes as duplicates of the first and dropped them, and feeds stopped refreshing after the first job. The fix folds the current hour into the key so each feed gets one job per hour.",
+    "hunk": "@@ -26,13 +26,18 @@ export const FeedRefreshingWorker = cron.schedule(\n         where: eq(rssFeedsTable.enabled, true),\n       })\n       .then((feeds) => {\n+        const currentHour = new Date();\n+        currentHour.setMinutes(0, 0, 0);\n+        const hourlyWindow = currentHour.toISOString();\n+\n         for (const feed of feeds) {\n+          const idempotencyKey = `${feed.id}-${hourlyWindow}`;\n           FeedQueue.enqueue(\n             {\n               feedId: feed.id,\n             },\n             {\n-              idempotencyKey: feed.id,\n+              idempotencyKey,\n             },\n           );\n         }",
+    "kind": "fixes",
+    "confidence": "high",
+    "evidence": "fix PR shows the defect",
+    "repaired": "this PR is the repair",
+    "stage_caught": null,
+    "source": "AIDev pattern search"
+  }
+]
