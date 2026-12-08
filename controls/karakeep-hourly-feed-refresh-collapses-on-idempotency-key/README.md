@@ -1,6 +1,24 @@
 # Karakeep: hourly feed refreshes collapse into one job under a constant idempotency key
 
-    upstream       karakeep-app/karakeep
+<!-- cover:start -->
+## At a glance
+
+Karakeep is a self-hosted bookmark manager that refreshes RSS feeds every hour. Each refresh job is queued with the feed id as its de-duplication key. While a feed's previous refresh is still pending, retrying or running, the next hour's refresh has the same key and is silently dropped, so slow or failing feeds miss refreshes with no error. PR 2013 adds the hour to the key. **Resiliency, background jobs, SQL.** Control case (fixed upstream); captured, not reproduced.
+
+![What goes wrong](diagrams/issue-flow.svg)
+
+## Recordings
+
+This case was captured from the upstream fix and has not been reproduced or recorded with AppMap yet. The issue graph is drawn from the code at the commit before the fix.
+
+## Where to look
+
+The defect and the fix are quoted from the code in the sections below; the fix itself is in [`files/fix.diff`](files/fix.diff).
+
+---
+<!-- cover:end -->
+
+upstream       karakeep-app/karakeep
     what it is     Self-hosted bookmark manager. A workers process runs an hourly cron that
                    enqueues one "refresh this RSS feed" job per enabled feed; a feed worker
                    consumes the queue, fetches the feed and creates bookmarks

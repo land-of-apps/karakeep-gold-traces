@@ -1,0 +1,41 @@
+{
+ "summary": "Karakeep is a self-hosted bookmark manager that refreshes RSS feeds every hour. Each refresh job is queued with the feed id as its de-duplication key. While a feed's previous refresh is still pending, retrying or running, the next hour's refresh has the same key and is silently dropped, so slow or failing feeds miss refreshes with no error. PR 2013 adds the hour to the key. **Resiliency, background jobs, SQL.** Control case (fixed upstream); captured, not reproduced.",
+ "flow": {
+  "title": "What goes wrong before the fix",
+  "steps": [
+   {
+    "title": "The hourly cron lists every enabled feed",
+    "sub": ""
+   },
+   {
+    "title": "Each feed is enqueued with idempotencyKey = feed.id",
+    "sub": "The same key every hour",
+    "tone": "bad"
+   },
+   {
+    "title": "Last hour's job for that feed is still in the queue",
+    "sub": "Pending, retrying or running"
+   },
+   {
+    "title": "The insert hits unique(queue, key) and does nothing",
+    "sub": "enqueue returns undefined; the cron ignores it",
+    "tone": "bad"
+   }
+  ],
+  "looks": {
+   "title": "What the cron sees",
+   "value": "Refresh queued",
+   "sub": "No error, every hour",
+   "tone": "good"
+  },
+  "actual": {
+   "title": "Actual outcome",
+   "value": "Refresh dropped",
+   "sub": "Slow or failing feeds miss hours silently",
+   "tone": "bad"
+  },
+  "caption": "From the code at BASE 57d731ba18 (feedWorker.ts and liteque 0.6.2) and the fix bae8386d36 (PR 2013)."
+ },
+ "diagrams": [],
+ "noRecording": "This case was captured from the upstream fix and has not been reproduced or recorded with AppMap yet. The issue graph is drawn from the code at the commit before the fix."
+}
